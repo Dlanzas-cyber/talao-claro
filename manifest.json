@@ -1,0 +1,12 @@
+{
+  "name": "Talão Claro",
+  "short_name": "Talão Claro",
+  "description": "Perceba e verifique o seu talão de vencimento a partir dos seus turnos.",
+  "lang": "pt-PT",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f4f3",
+  "theme_color": "#0d7a69",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

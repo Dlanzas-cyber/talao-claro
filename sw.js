@@ -1,0 +1,12 @@
+/* Service worker: guarda a app para funcionar sem internet. Aumente VERSAO a cada alteração. */
+const VERSAO = 'talao-claro-v11';
+const FICHEIROS = ['./', './index.html', './styles.css', './rules.js', './engine.js', './app.js', './manifest.json', './icon.svg', './importar.js', './lib/pdf.min.js', './lib/pdf.worker.min.js'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(FICHEIROS))); self.skipWaiting(); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+});
