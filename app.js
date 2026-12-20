@@ -147,7 +147,7 @@
     const temExtra = [reg.t1, reg.t2].some((x) => x && x.extra), eDS = reg.t1 && reg.t1.codigo === 'DS';
     const dds = (temExtra && dow !== 0 && !fer && !eDS) ? `<label class="check"><input type="checkbox" id="d-${dataISO}" data-campo="dds" ${reg.dds ? 'checked' : ''}> O extra foi num dia de descanso semanal</label>` : '';
     return `<div class="dia ${cls}" data-dia="${dataISO}">
-      <div class="cab"><span class="data">${d}<small>${esc(semana)}</small></span>${fer ? `<span class="tag fer">${esc(fer)}</span>` : (dow === 6 ? '<span class="tag">Sábado</span>' : dow === 0 ? '<span class="tag">Domingo</span>' : '')}</div>
+      <div class="cab"><span class="data">${d}<small>${esc(semana)}</small></span>${fer ? `<span class="tag fer">${esc(fer)}</span>` : ''}</div>
       <div class="campos">${campoTurno(dataISO, 1, reg.t1, true)}${campoTurno(dataISO, 2, reg.t2, false)}</div>
       ${dds}${sob ? `<p class="small" style="margin:6px 0 0;color:var(--extra)">Sobreposição de ${sob} min com o turno anterior: só contam uma vez.</p>` : ''}${regua(dataISO, reg)}</div>`;
   }
@@ -214,21 +214,23 @@
     const detalhe = r.detalhe.filter((l) => l.partes.length).map((l) => {
       const [a, m, d] = l.data.split('-').map(Number);
       const lab = new Date(a, m - 1, d).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric' });
-      return `<details><summary>${esc(lab)} · ${l.partes.map((x) => esc(x.turno.codigo) + (x.tipo === 'extra' ? ' (extra)' : '')).join(' + ')}</summary>
+      return `<details><summary><span>${esc(lab)}: ${l.partes.map((x) => esc(x.turno.codigo) + (x.tipo === 'extra' ? ' (extra)' : '')).join(' + ')}</span></summary>
         ${l.partes.map((x) => `<p class="small"><strong>${esc(x.turno.codigo)}</strong> ${esc(x.turno.inicio)}–${esc(x.turno.fim)} · ${x.tipo === 'extra' ? 'trabalho extraordinário' + (x.dds ? ' (dia de descanso semanal)' : '') : 'turno normal'}${x.inicioEfetivo ? ` · conta a partir das ${esc(x.inicioEfetivo)} (sobreposição)` : ''}</p>
           ${x.itens.length ? `<ul class="small">${x.itens.map((i) => `<li>${esc(i.codigo)}: ${num(i.horas)} h × ${num(vh.valor, 4)} € × ${i.pct} % = <strong>${eur(i.valor)}</strong></li>`).join('')}</ul>` : '<p class="small muted">Sem acréscimo: horas em período normal.</p>'}`).join('')}</details>`;
     }).join('');
 
     el.innerHTML = `${barraMes()}
-      <div class="kpis">
-        <div class="kpi"><div class="l">Acréscimos (bruto)</div><div class="v">${eur(r.totalAcresc)}</div></div>
-        <div class="kpi"><div class="l">Extraordinário (bruto)</div><div class="v">${eur(r.totalExtra)}</div></div>
-        <div class="kpi"><div class="l">Descontos (SS + IRS)</div><div class="v">${eur(descontos)}</div></div>
-        <div class="kpi destaque"><div class="l">Líquido destas horas</div><div class="v">${eur(r.liquido)}</div></div>
+      <div class="conta" aria-label="Resumo do mês">
+        <div class="lin"><span class="op"></span><span class="nome">Acréscimos</span><span class="val">${eur(r.totalAcresc)}</span></div>
+        <div class="lin"><span class="op">+</span><span class="nome">Trabalho extraordinário</span><span class="val">${eur(r.totalExtra)}</span></div>
+        <div class="lin desc"><span class="op">−</span><span class="nome">Segurança Social e IRS</span><span class="val">${eur(descontos)}</span></div>
+        <div class="lin soma"><span class="op"></span><span class="nome">Líquido destas horas</span><span class="val">${eur(r.liquido)}</span></div>
+        ${r.bruto > 0 ? `<div class="barra" aria-hidden="true"><span style="width:${Math.max(0, r.liquido / r.bruto * 100).toFixed(1)}%;background:var(--accent)"></span><span style="width:${Math.min(100, descontos / r.bruto * 100).toFixed(1)}%;background:var(--warn);opacity:.55"></span></div>
+        <p class="nota">Fica com ${num(Math.max(0, r.liquido / r.bruto * 100), 0)} % do bruto. Não inclui a parte fixa do salário.</p>` : '<p class="nota">Ainda sem horas com acréscimo neste mês.</p>'}
       </div>
       ${notaCalendario()}
 
-      <div class="card"><h3 style="margin-top:0">1. O seu valor/hora</h3>
+      <div class="card"><h3 class="passo" style="margin-top:0"><span class="n">1</span>O seu valor/hora</h3>
         ${vh.manual ? `<p>Valor introduzido manualmente: <strong>${num(vh.valor, 4)} €</strong>.</p>` :
         `<p>${esc(p.categoria)}, escalão ${esc(p.escalao)} (${esc(R.TABELAS[p.tabela].nome)})${vh.regime40 ? ', regime de 40 horas' : ''}.</p>
          ${vh.regime40 ? `<div class="formula">${eur(vh.regime40.rb)}${vh.regime40.mrc ? ' + ' + eur(vh.regime40.mrc) + ' (MRC)' : ''} + ${eur(vh.regime40.sup)} (30 %) = ${eur(vh.total)}</div>` : ''}
@@ -236,11 +238,11 @@
          <p class="small muted">É a fórmula legal: remuneração mensal × 12 meses ÷ (52 semanas × horas semanais). Todas as percentagens se aplicam sobre este valor.</p>`}
       </div>
 
-      <div class="card"><h3 style="margin-top:0">2. Acréscimos — as suas "horas de qualidade"</h3>
+      <div class="card"><h3 class="passo" style="margin-top:0"><span class="n">2</span>Acréscimos: as suas "horas de qualidade"</h3>
         <p class="small">Horas do seu horário normal feitas à noite, ao sábado à tarde, ao domingo ou em feriado. Cada hora vale mais 50 % ou 100 % do valor/hora. No talão podem aparecer com nomes como <em>TN DUNot</em> (noites em dia útil).</p>
         ${tabelaLinhas(r.linhasAcresc, corA)}</div>
 
-      <div class="card"><h3 style="margin-top:0">3. Trabalho extraordinário</h3>
+      <div class="card"><h3 class="passo" style="margin-top:0"><span class="n">3</span>Trabalho extraordinário</h3>
         <p class="small">Turnos feitos além do seu horário. A primeira hora de cada turno extra paga uma percentagem e as seguintes outra, conforme o dia e a hora. No talão costumam aparecer separadas em 1.ª hora e horas seguintes.</p>
         ${tabelaLinhas(r.linhasExtra, () => 'var(--extra)')}</div>
 
@@ -251,7 +253,7 @@
         <tr class="total"><td colspan="2">Total</td><td class="n">${r.sobreposicoes.reduce((a, x) => a + x.minutos, 0)}</td><td class="n">${eur(r.sobreposicoes.reduce((a, x) => a + x.valorEstimado, 0))}</td></tr></tbody></table></div>
         <p class="small muted">"Valeriam" é uma estimativa do que esses minutos pagariam se fossem contados. Se achar que devem ser pagos, fale com o sindicato ou com os recursos humanos.</p></div>` : ''}
 
-      <div class="card"><h3 style="margin-top:0">4. Descontos sobre estas horas</h3>
+      <div class="card"><h3 class="passo" style="margin-top:0"><span class="n">4</span>Descontos sobre estas horas</h3>
         <div class="tabwrap"><table><tbody>
           <tr><td>Segurança Social (${num(p.ssPct)} % sobre acréscimos e extraordinário)</td><td class="n">${eur(r.descontos.ss)}</td></tr>
           <tr><td>IRS sobre acréscimos</td><td class="n">${eur(r.descontos.irsAcresc)}</td></tr>
@@ -261,11 +263,11 @@
         ${r.irs ? blocoIRS(r) : ''}
       </div>
 
-      <div class="card"><h3 style="margin-top:0">5. Subsídio de refeição</h3>
+      <div class="card"><h3 class="passo" style="margin-top:0"><span class="n">5</span>Subsídio de refeição</h3>
         <p>${r.subsidio.dias} dias com turno × ${eur(r.subsidio.valorDia)} = <strong>${eur(r.subsidio.total)}</strong></p>
         <p class="small muted">Normalmente é pago adiantado no próprio mês e acertado no mês seguinte (por exemplo, descontando dias de férias).</p></div>
 
-      ${r.base ? `<div class="card"><h3 style="margin-top:0">6. A sua remuneração mensal fixa</h3>
+      ${r.base ? `<div class="card"><h3 class="passo" style="margin-top:0"><span class="n">6</span>A sua remuneração mensal fixa</h3>
         <div class="tabwrap"><table><tbody>
           ${vh.regime40 ? `<tr><td>Remuneração base</td><td class="n">${eur(vh.regime40.rb)}</td></tr>${vh.regime40.mrc ? `<tr><td>MRC</td><td class="n">${eur(vh.regime40.mrc)}</td></tr>` : ''}<tr><td>Suplemento do regime de 40 h (30 %)</td><td class="n">${eur(vh.regime40.sup)}</td></tr><tr><td><strong>Total mensal</strong></td><td class="n"><strong>${eur(r.base.total)}</strong></td></tr>` :
           `<tr><td>Remuneração base + MRC${p.categoria.includes('IHT') ? ' + IHT' : ''}</td><td class="n">${eur(r.base.total)}</td></tr>`}
@@ -361,8 +363,8 @@
     if (!escs.includes(String(p.escalao))) p.escalao = Number(escs[0]);
     const vh = M.valorHora(p), inicio = !p.configurado, iht = tab.categorias[p.categoria].horas === 41;
     if (iht && p.regime40) p.regime40 = false;
-    el.innerHTML = `${inicio ? `<div class="card info"><h2 style="margin-top:0">Antes de começar: o seu perfil</h2>
-        <p class="small">Para os cálculos saírem certos, a app precisa de saber a sua categoria, o seu escalão e a sua situação para o IRS. Tem tudo no seu talão de vencimento. Os dados ficam só neste dispositivo: nada é enviado para lado nenhum.</p></div>${cartaoImportar('inicio')}` :
+    el.innerHTML = `${inicio ? `<div class="card info"><h2 style="margin-top:0">Vamos configurar o seu perfil</h2>
+        <p class="small">A app precisa da sua categoria, do escalão e da situação para o IRS. Está tudo no talão de vencimento.</p></div>${cartaoImportar('inicio')}` :
         `<h2>O seu perfil</h2><p class="small muted">Fica guardado só neste dispositivo. Os dados estão no seu talão.</p>`}
       <div class="card">
         <label for="p-tabela">Tabela salarial</label>
@@ -464,16 +466,18 @@
   const I = window.IMPORTAR;
   const nomeMesN = (a, m) => { const t = new Date(a, m - 1, 1).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
   function cartaoImportar(qual) {
-    const talao = `<label class="btn sec imp">Talão (PDF)<input type="file" accept="application/pdf,.pdf" data-imp="talao" hidden></label>`;
-    const horario = `<label class="btn sec imp">Horário (Excel ou PDF)<input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,.pdf" data-imp="horario" hidden></label>`;
-    const priv = `<p class="small muted priv">O ficheiro é lido só neste dispositivo: não é enviado para lado nenhum nem fica guardado. A app fica apenas com os números que confirmar. Nome, NIF, NISS, IBAN e outros dados pessoais são ignorados.</p>`;
-    if (qual === 'talao') return `<div class="card importar"><div class="acoes" style="margin-top:0">${talao}</div><p class="small muted" style="margin:8px 0 0">Carregue o PDF do talão e a app preenche as horas e os valores. Use o PDF original que recebe por email, não uma fotografia.</p>${priv}</div>`;
+    const ic = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+    const talao = `<label class="imp-tile">${ic}<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span><strong>Talão</strong><small>PDF do recibo</small></span><input type="file" accept="application/pdf,.pdf" data-imp="talao"></label>`;
+    const horario = `<label class="imp-tile">${ic}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span><strong>Horário</strong><small>Excel ou PDF</small></span><input type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,.pdf" data-imp="horario"></label>`;
+    const priv = `<p class="small muted priv">Os ficheiros são lidos só neste dispositivo e não ficam guardados. A app fica apenas com os números que confirmar; nome, NIF, NISS e IBAN são ignorados.</p>`;
+    const ajuda = `<details class="ajuda"><summary class="small">Que ficheiros servem?</summary>
+      <p class="small"><strong>Talão:</strong> o PDF original que recebe por email. Uma fotografia ou digitalização não serve.</p>
+      <p class="small"><strong>Horário:</strong> o Excel (.xlsx) exportado do programa de horários é a melhor opção; um PDF com texto também serve. Se tiver o horário de toda a equipa, a app pede-lhe para escolher o seu nome e ignora as outras linhas. Se preferir, apague-as no Excel antes de carregar.</p></details>`;
+    if (qual === 'talao') return `<div class="card importar"><div class="imp-tiles um">${talao}</div><p class="small muted" style="margin:10px 0 0">Carregue o PDF do talão e a app preenche as horas e os valores para comparar.</p>${priv}</div>`;
     return `<div class="card importar">
-      <h3 style="margin-top:0">${qual === 'inicio' ? 'Poupe tempo: preencha a partir dos seus ficheiros' : 'Preencher a partir de ficheiros'}</h3>
-      <p class="small">${qual === 'inicio' ? 'O talão preenche a categoria, o escalão e a situação para o IRS. O horário preenche os turnos do serviço e os dias do mês.' : 'O horário preenche os dias deste mês. O talão preenche as linhas para comparar.'} Depois só tem de confirmar.</p>
-      <div class="acoes">${talao}${horario}</div>
-      <p class="small muted">Horário: o Excel (.xlsx) exportado do programa de horários é a melhor opção; um PDF com texto também serve. Se o ficheiro tiver o horário de toda a equipa, a app pede-lhe para escolher o seu nome e ignora as outras linhas. Se preferir, apague-as no Excel antes de carregar.</p>
-      ${priv}</div>`;
+      ${qual === 'inicio' ? '<h3>Preencha a partir dos seus ficheiros</h3><p class="small muted">O talão preenche o perfil; o horário, os turnos e os dias do mês. Depois só tem de confirmar.</p>' : ''}
+      <div class="imp-tiles">${talao}${qual === 'talao' ? '' : horario}</div>
+      ${ajuda}${priv}</div>`;
   }
   let rev = null; // revisão em curso
   function fecharRevisao() { rev = null; const r = $('#revisao'); r.hidden = true; r.innerHTML = ''; document.body.classList.remove('com-revisao'); }
