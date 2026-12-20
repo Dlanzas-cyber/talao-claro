@@ -161,6 +161,15 @@
     return { valor, taxaMarginal: taxa };
   }
 
-  const api = { TABELAS, DETALHE_AE, REGIME40, IRS_TABELAS, IRS_REDUCOES, retencaoIRS, TURNOS_PADRAO, AUSENCIAS, acrescimo, extraordinario, feriados, pascoa };
+  // Versão da app e proveniência das tabelas (mostradas em Regras; atualizar a cada revisão)
+  const VERSAO_APP = '1.1.0';
+  const TABELAS_INFO = {
+    salarial: { ano: 2026, fonte: 'Tabela salarial 2026 (AE e SRAP)' },
+    irs: { ano: 2026, fonte: 'Tabelas de retenção na fonte 2026, Continente (Despacho n.º 233-A/2026)' },
+    acrescimos: { fonte: 'Decreto-Lei n.º 62/79 (acréscimos e trabalho extraordinário)' },
+    revistoEm: '20 de dezembro de 2026'
+  };
+
+  const api = { TABELAS, DETALHE_AE, REGIME40, IRS_TABELAS, IRS_REDUCOES, retencaoIRS, TURNOS_PADRAO, AUSENCIAS, acrescimo, extraordinario, feriados, pascoa, VERSAO_APP, TABELAS_INFO };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.REGRAS = api;
 })(typeof window !== 'undefined' ? window : globalThis);

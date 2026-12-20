@@ -36,8 +36,9 @@
       total = Math.round((rb + mrc + sup) * 100) / 100;
       horas = R.REGIME40.horas;
     }
-    if (perfil.valorHoraManual) {
-      return { valor: Number(perfil.valorHoraManual), total: total || null, horas, manual: true, regime40: det };
+    const manual = Number(perfil.valorHoraManual);
+    if (isFinite(manual) && manual > 0) {
+      return { valor: manual, total: total || null, horas, manual: true, regime40: det };
     }
     if (!total) return null;
     return { valor: total * 12 / (52 * horas), total, horas, manual: false, regime40: det };
@@ -79,7 +80,7 @@
     const tab = perfil.irsTabela || 'I', dep = Number(perfil.irsDependentes) || 0;
     const aSeg = mes.mes === 12 ? mes.ano + 1 : mes.ano, mSeg = mes.mes === 12 ? 1 : mes.mes + 1;
     const redM = R.IRS_REDUCOES[chave(mes.ano, mes.mes)] || 1, redSeg = R.IRS_REDUCOES[chave(aSeg, mSeg)] || 1;
-    const outrosM = Number(mes.outros) || 0, outrosSeg = Number(opts.outrosSeg) || 0;
+    const outrosM = isFinite(Number(mes.outros)) ? Number(mes.outros) : 0, outrosSeg = isFinite(Number(opts.outrosSeg)) ? Number(opts.outrosSeg) : 0;
     const ret = (x) => R.retencaoIRS(x, tab, dep);
 
     const RM = vh.total + outrosM;
@@ -102,10 +103,10 @@
   function calcular(perfil, mes, opts) {
     const vh = valorHora(perfil);
     const turnos = Object.create(null);
-    (perfil.turnos || R.TURNOS_PADRAO).forEach((t) => { if (t && t.codigo && /^\d{2}:\d{2}$/.test(t.inicio) && /^\d{2}:\d{2}$/.test(t.fim)) turnos[t.codigo] = t; });
+    (perfil.turnos || R.TURNOS_PADRAO).forEach((t) => { if (t && t.codigo && /^\d{2}:\d{2}$/.test(t.inicio) && /^\d{2}:\d{2}$/.test(t.fim) && !turnos[t.codigo]) turnos[t.codigo] = t; });
     const cache = {};
     const acresc = {}, extra = {}, detalhe = [];
-    let diasTrabalho = 0;
+    let diasTrabalho = 0, diasExtraUnico = 0;
 
     const nDias = new Date(Date.UTC(mes.ano, mes.mes, 0)).getUTCDate();
     const itens = [], linhas = {};
@@ -116,6 +117,7 @@
       linhas[dataISO] = { data: dataISO, turnos: lst, partes: [], sobreposicao: 0 };
       const dds = !!reg.dds || lst.some((x) => x.codigo === 'DS');
       if (lst.some((x) => !x.extra && turnos[x.codigo])) diasTrabalho++;
+      else if (lst.some((x) => x.extra && turnos[x.codigo])) diasExtraUnico++;
       lst.forEach((x) => {
         if (!turnos[x.codigo]) return;
         itens.push({ data: dataISO, tipo: x.extra ? 'extra' : 'normal', turno: turnos[x.codigo], dds: x.extra && dds, ...intervalo(dataISO, turnos[x.codigo]) });
@@ -150,9 +152,15 @@
 
     itens.forEach((it) => {
       const local = {}, alvo = it.tipo === 'normal' ? acresc : extra;
-      for (let t = it.iniEf; t < it.fim; t += 60000) {
+      // A classificação só muda nas fronteiras de hora (e no fim da 1.ª hora extra):
+      // avançar por segmentos em vez de minuto a minuto dá o mesmo resultado, muito mais depressa.
+      for (let t = it.iniEf; t < it.fim;) {
+        let segFim = Math.min(it.fim, (Math.floor(t / 3600000) + 1) * 3600000);
+        if (it.tipo === 'extra' && t < it.iniEf + 3600000) segFim = Math.min(segFim, it.iniEf + 3600000);
+        const minutos = Math.round((segFim - t) / 60000);
         const c = classificar(it, t);
-        if (c) { somar(alvo, c.codigo, c.pct, 1, it.tipo === 'extra'); somar(local, c.codigo, c.pct, 1, it.tipo === 'extra'); }
+        if (c && minutos > 0) { somar(alvo, c.codigo, c.pct, minutos, it.tipo === 'extra'); somar(local, c.codigo, c.pct, minutos, it.tipo === 'extra'); }
+        t = segFim;
       }
       linhas[it.data].partes.push({ tipo: it.tipo, turno: it.turno, dds: it.dds, inicioEfetivo: it.iniEf !== it.ini ? new Date(it.iniEf).toISOString().slice(11, 16) : null, itens: Object.values(local) });
     });
@@ -181,7 +189,8 @@
 
     const soma = (lst) => r2(lst.reduce((s, x) => s + (x.valor || 0), 0));
     const totalAcresc = soma(linhasAcresc), totalExtra = soma(linhasExtra);
-    const ss = (perfil.ssPct == null ? 11 : Number(perfil.ssPct)) / 100;
+    const pctSegura = (v) => { const n = Number(v); return v === '' || v == null || !isFinite(n) ? 0 : n; };
+    const ss = pctSegura(perfil.ssPct) / 100;
     const irs = calcularIRS(perfil, mes, vh, totalAcresc, totalExtra, opts || {});
 
     const descontos = {
@@ -192,7 +201,7 @@
     const bruto = r2(totalAcresc + totalExtra);
     const liquido = r2(bruto - descontos.ss - descontos.irsAcresc - descontos.irsExtra);
 
-    const subsidio = { dias: diasTrabalho, valorDia: Number(perfil.subsidioDia || 0), total: r2(diasTrabalho * Number(perfil.subsidioDia || 0)) };
+    const subsidio = { dias: diasTrabalho, diasExtraUnico, valorDia: pctSegura(perfil.subsidioDia), total: r2(diasTrabalho * pctSegura(perfil.subsidioDia)) };
 
     // Remuneração base mensal (para contexto)
     let base = null;
@@ -201,8 +210,8 @@
       base = {
         total: tot,
         ss: r2(tot * ss),
-        adse: perfil.adse ? r2(tot * (Number(perfil.adsePct || 3.5) / 100)) : 0,
-        sindicato: perfil.sindicato ? r2(tot * (Number(perfil.sindicatoPct || 1) / 100)) : 0,
+        adse: perfil.adse ? r2(tot * (pctSegura(perfil.adsePct) / 100)) : 0,
+        sindicato: perfil.sindicato ? r2(tot * (pctSegura(perfil.sindicatoPct) / 100)) : 0,
         irs: irs ? irs.mes.retido : 0,
         irsTaxa: irs ? irs.mes.taxa : 0
       };
