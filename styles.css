@@ -256,3 +256,17 @@ body.com-revisao { overflow: hidden; }
 .conta .lin.soma { grid-template-columns: 1.2em 1fr; row-gap: 2px; }
 .conta .soma .val { grid-column: 2; justify-self: end; }
 @media (min-width: 520px) { .conta .lin.soma { grid-template-columns: 1.2em 1fr auto; } .conta .soma .val { grid-column: auto; } }
+
+/* Que talão comparar / linha do tempo */
+.ponte { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 14px; margin: 4px 0 10px; }
+.ponte div { display: flex; flex-direction: column; line-height: 1.25; }
+.ponte div:last-child { text-align: right; }
+.ponte small { font-size: .76rem; color: var(--muted); }
+.ponte strong { font-family: var(--font-num); font-weight: 500; font-size: 1.05rem; }
+.ponte span { color: var(--accent); font-size: 1.2rem; }
+.linha-tempo { list-style: none; padding: 0; margin: 10px 0 6px; counter-reset: passo; }
+.linha-tempo li { position: relative; padding: 0 0 14px 38px; counter-increment: passo; max-width: none; }
+.linha-tempo li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); font-size: .78rem; font-weight: 600; display: grid; place-items: center; background: var(--surface); }
+.linha-tempo li:not(:last-child)::after { content: ""; position: absolute; left: 12px; top: 26px; bottom: 2px; width: 1px; background: var(--line); }
+.linha-tempo strong { display: block; font-size: .94rem; }
+.linha-tempo span { display: block; font-size: .86rem; color: var(--muted); }

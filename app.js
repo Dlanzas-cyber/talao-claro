@@ -306,6 +306,7 @@
   }
 
   // ---------- Comparar ----------
+  const ponte = () => `<div class="ponte" aria-label="Que talão comparar"><div><small>Horas de</small><strong>${esc(nomeMes())}</strong></div><span aria-hidden="true">→</span><div><small>pagas no talão de</small><strong>${esc(calendario().mesSeg.charAt(0).toUpperCase() + calendario().mesSeg.slice(1))}</strong></div></div>`;
   function renderComparar() {
     const el = $('#tab-comparar'), r = calc(), k = chaveMes();
     const t = S.talao[k] || {};
@@ -314,7 +315,7 @@
     const vh = r.valorHora && (r.valorHora.valor || r.valorHora);
     const cas = I.casar(linhas, doPDF, typeof vh === 'number' ? vh : 0);
     if (!linhas.length) {
-      el.innerHTML = barraMes() + (doPDF.length ? `<div class="card aviso small"><strong>Já tem o talão deste mês carregado</strong> (${doPDF.length} linha(s)), mas ainda não marcou os turnos de ${esc(nomeMes())}. Marque-os no separador "Mês" ou carregue o horário para comparar.</div>` : '<div class="vazio">Marque primeiro os turnos deste mês no separador "Mês".</div>') + cartaoImportar('talao');
+      el.innerHTML = barraMes() + ponte() + (doPDF.length ? `<div class="card aviso small"><strong>Já carregou o talão que paga estas horas</strong> (${doPDF.length} linha(s)), mas ainda não marcou os turnos de ${esc(nomeMes())}. Marque-os no separador "Mês" ou carregue o horário para comparar.</div>` : '<div class="vazio">Marque primeiro os turnos deste mês no separador "Mês".</div>' + cartaoImportar('talao'));
       return;
     }
     let verif = 0, dif = 0;
@@ -338,7 +339,8 @@
       <ul>${cas.sobra.map((x) => `<li>${esc(x.codigo)}: ${num(x.horas)} h, ${eur(x.valor)}</li>`).join('')}</ul>
       Pode faltar marcar um turno ou um "Extra", ou ser uma correção de outro mês.</div>` : '';
     el.innerHTML = `${barraMes()}
-      <p class="small">Compare com as horas e os valores dos acréscimos e do trabalho extraordinário do talão de <strong>${esc(calendario().mesSeg)}</strong>: carregue o PDF do talão ou copie os valores à mão. Diferenças até 5 cêntimos são arredondamentos.</p>
+      ${ponte()}
+      <p class="small">Carregue o PDF desse talão ou copie à mão as horas e os valores dos acréscimos e do extraordinário. Diferenças até 5 cêntimos são arredondamentos.</p>
       <p class="small muted">Se faltar alguma linha, confirme se a correção ao horário foi feita depois da data de fecho: nesse caso aparece no talão seguinte.</p>
       ${verif ? `<div class="card ${dif ? 'aviso' : 'info'}">${dif ? `<strong>${dif} linha(s) com diferenças.</strong> Confirme os turnos marcados e, se se mantiver, fale com os recursos humanos.` : `<strong>Tudo certo</strong> nas ${verif} linha(s) verificadas.`}</div>` : ''}
       <div class="card tabwrap"><table><thead><tr><th>Linha</th><th class="n">Calculado</th><th>Talão: horas</th><th>Talão: valor</th><th class="n">Resultado</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -534,6 +536,8 @@
       <div class="tabwrap"><table><thead><tr><th>Linha do talão</th><th class="n">Horas</th><th class="n">Valor</th></tr></thead><tbody>${ls.map((l) => `<tr><td>${esc(l.codigo)}</td><td class="n">${num(l.horas)}</td><td class="n">${eur(l.valor)}</td></tr>`).join('')}</tbody></table></div>`; }).join('');
     abrirRevisao(`<h2 id="rev-titulo" tabindex="-1">Confirme o que encontrei no talão</h2>
       <p class="small muted">Talão de ${d.ano && d.mes ? esc(nomeMesN(d.ano, d.mes)) : 'mês não identificado'}. Nada foi guardado ainda.</p>
+      ${d.ano && d.mes ? (() => { const ks = Object.keys(grupos).sort(); const meses = ks.map((k) => { const [a, m] = k.split('-').map(Number); return nomeMesN(a, m).toLowerCase(); }); const atual = nomeMesN(d.ano, d.mes).toLowerCase();
+        return `<div class="card info small"><strong>Este talão paga dois meses diferentes.</strong> O salário base é de ${esc(atual)}; ${meses.length ? `as horas (acréscimos e extraordinário) são de <strong>${meses.map(esc).join(' e ')}</strong>, e é aí que vão ficar guardadas para comparar.` : 'não tem horas de acréscimo nem extraordinário.'}</div>`; })() : ''}
       <div class="card">
         <h3 style="margin-top:0">Perfil</h3>
         ${d.remBase ? `<p class="small">Remuneração base ${eur(d.remBase)}${d.mrc ? ` + MRC ${eur(d.mrc)}` : ''}${cat ? ` → <strong>${esc(R.TABELAS[cat.tabela].nome)}, ${esc(cat.categoria)}, ${cat.tabela === 'SRAP' ? 'posição' : 'escalão'} ${cat.escalao}</strong>` : ''}</p>` : '<p class="small">Não encontrei a remuneração base.</p>'}
@@ -616,7 +620,7 @@
     }
     guardar(); fecharRevisao();
     if (!S.perfil.configurado) { renderPerfil(); aviso('Talão importado. Confirme o perfil e carregue em "Guardar e começar".'); return; }
-    if (destino) { const [a, m] = destino.split('-').map(Number); S.atual = { ano: a, mes: m }; guardar(); irPara('comparar'); aviso('Talão importado'); }
+    if (destino) { const [a, m] = destino.split('-').map(Number); S.atual = { ano: a, mes: m }; guardar(); irPara('comparar'); aviso('Talão importado: horas guardadas em ' + nomeMesN(a, m).toLowerCase()); }
     else { irPara(tabAtual); aviso('Perfil atualizado'); }
   }
   function confirmarHorario() {
@@ -643,7 +647,15 @@
 
   // ---------- Regras ----------
   function renderRegras() {
+    const pf = S.perfil, fe = pf.diaFecho || 15, pg = pf.diaPagamento || 21, ex = !(pf.diaFecho && pf.diaPagamento);
     $('#tab-regras').innerHTML = `<h2>Como se calcula</h2>
+      <div class="card"><h3>Que mês paga cada talão</h3>
+        <ol class="linha-tempo">
+          <li><strong>Trabalha durante o mês</strong><span>Por exemplo, novembro: noites, fins de semana, extras.</span></li>
+          <li><strong>A realização fecha no dia ${fe} do mês seguinte</strong><span>O que estiver registado até ${fe} de dezembro entra; correções depois passam para o talão seguinte.</span></li>
+          <li><strong>Recebe no dia ${pg}, no talão de dezembro</strong><span>Esse talão traz o salário base de dezembro e as horas de novembro.</span></li>
+        </ol>
+        <p class="small muted">${ex ? 'Dias de exemplo. Indique os do seu serviço no perfil (calendário de pagamento).' : 'Dias do seu perfil.'} Na coluna do período do talão, as horas aparecem com o mês a que respeitam (ex.: 26/11).</p></div>
       <div class="card"><h3 style="margin-top:0">Valor/hora</h3>
         <div class="formula">Valor/hora = (Remuneração mensal × 12) ÷ (52 × horas semanais)</div>
         <p class="small muted">No AE, a remuneração mensal é a base + MRC (36 h). Para chefes e supervisores inclui a IHT (41 h). No SRAP é a remuneração base (35 h). No regime de 40 horas soma-se o suplemento de 30 % e divide-se por 40 h.</p></div>
