@@ -41,9 +41,17 @@
   }
 
   // ---------- Leitura de Excel (.xlsx) sem bibliotecas ----------
+  const LIMITE_XML = 20 * 1024 * 1024; // nenhum horário real descomprime para mais de 20 MB: trava "zip bombs"
   async function inflar(bytes) {
-    const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(s).arrayBuffer());
+    const leitor = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const partes = []; let total = 0;
+    for (;;) {
+      const { done, value } = await leitor.read(); if (done) break;
+      total += value.length; if (total > LIMITE_XML) { leitor.cancel(); throw new Error('grande-demais'); }
+      partes.push(value);
+    }
+    const out = new Uint8Array(total); let o = 0; partes.forEach((p) => { out.set(p, o); o += p.length; });
+    return out;
   }
   async function abrirZip(buffer) {
     const b = new Uint8Array(buffer), dv = new DataView(buffer);
@@ -51,6 +59,7 @@
     for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
     if (fim < 0) throw new Error('nao-zip');
     const total = dv.getUint16(fim + 10, true); let p = dv.getUint32(fim + 16, true);
+    if (total > 500 || p >= b.length) throw new Error('nao-zip');
     const ficheiros = {}, dec = new TextDecoder();
     for (let k = 0; k < total; k++) {
       if (dv.getUint32(p, true) !== 0x02014b50) break;
@@ -65,6 +74,7 @@
       async texto(nome) {
         const f = ficheiros[nome]; if (!f) return null;
         const ini = f.local + 30 + dv.getUint16(f.local + 26, true) + dv.getUint16(f.local + 28, true);
+        if (f.tam > b.length - ini || (f.metodo !== 0 && f.metodo !== 8)) throw new Error('nao-zip');
         const dados = b.subarray(ini, ini + f.tam);
         return dec.decode(f.metodo === 8 ? await inflar(dados) : dados);
       }
@@ -100,7 +110,7 @@
   }
 
   // ---------- Horário ----------
-  const RE_TURNO = /([A-Za-zÀ-ú][\wÀ-ú]*)\s*\(\s*(\d{1,2}):(\d{2})\s*(?:->|→|–|-|a)\s*(\d{1,2}):(\d{2})/g;
+  const RE_TURNO = /([A-Za-zÀ-ú][\wÀ-ú]{0,9})\s*\(\s*(\d{1,2}):(\d{2})\s*(?:->|→|–|-|a)\s*(\d{1,2}):(\d{2})/g;
   const RE_T1 = new RegExp(RE_TURNO.source);
   function analisarHorario(linhas, ausenciasApp, origem) {
     // 1) Cabeçalho com os dias 1, 2, 3, … (pelo menos 28 seguidos)
@@ -125,7 +135,7 @@
     }));
 
     // 3) Legenda: turnos "M (08:00 -> 15:30" e ausências "DS-Descanso Semanal"
-    const turnos = {}, ausLegenda = {};
+    const turnos = Object.create(null), ausLegenda = Object.create(null);
     linhas.forEach((l) => {
       const txt = l.itens.map((c) => c.t).join('  ');
       let m; RE_TURNO.lastIndex = 0;
@@ -166,7 +176,7 @@
       return lista.find((c) => tok.startsWith(c)) || lista.find((c) => c.toLowerCase() === tok.toLowerCase()) || null;
     };
     function traduzir(dias, turnosPerfil) {
-      const conhecidos = { ...turnosPerfil, ...turnos };
+      const conhecidos = Object.assign(Object.create(null), turnosPerfil, turnos);
       const out = {}, desconhecidos = new Set();
       Object.entries(dias).forEach(([d, v]) => {
         const toks = v.split(/[\s\/+,]+/).filter(Boolean).filter((t) => !ignorar.has(t));

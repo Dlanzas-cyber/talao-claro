@@ -22,13 +22,68 @@
       meses: {}, talao: {}, talaoLinhas: {}, atual: { ano: h.getFullYear(), mes: h.getMonth() + 1 }
     };
   }
+  // ---------- Validação do estado (localStorage e cópias importadas) ----------
+  // Tudo o que entra é reconstruído campo a campo: tipos, limites e listas fechadas. Nada é copiado às cegas,
+  // para que um ficheiro de cópia manipulado não consiga injetar HTML nem estragar a app.
+  const RE_COD = /^[A-Za-z0-9À-ÿ+._-]{1,10}$/, RE_HORA = /^([01]\d|2[0-3]):[0-5]\d$/, RE_MES = /^20\d\d-(0[1-9]|1[0-2])$/, RE_DIA = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+  const proprio = (o, k) => o != null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+  const numEntre = (v, a, b, def) => { const n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n >= a && n <= b ? n : def; };
+  const txt = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
+  const objetos = (o, max) => (o && typeof o === 'object' && !Array.isArray(o)) ? Object.keys(o).slice(0, max) : [];
+  function limparSlot(x) {
+    if (!x || typeof x !== 'object' || !RE_COD.test(x.codigo || '')) return undefined;
+    return { codigo: x.codigo, extra: x.extra === true };
+  }
+  function limparEstado(s) {
+    const p = estadoPadrao(), e = p.perfil, i = (s && typeof s === 'object') ? s : {}, q = (i.perfil && typeof i.perfil === 'object') ? i.perfil : {};
+    if (proprio(R.TABELAS, q.tabela)) e.tabela = q.tabela;
+    const cats = R.TABELAS[e.tabela].categorias;
+    if (proprio(cats, q.categoria)) e.categoria = q.categoria; else if (!proprio(cats, e.categoria)) e.categoria = Object.keys(cats)[0];
+    const esc_ = numEntre(q.escalao, 1, 20, e.escalao); if (proprio(cats[e.categoria].escaloes, String(esc_))) e.escalao = esc_;
+    const vhm = numEntre(q.valorHoraManual, 0.01, 500, null); e.valorHoraManual = vhm == null ? '' : String(vhm);
+    if (proprio(R.IRS_TABELAS, q.irsTabela)) e.irsTabela = q.irsTabela;
+    e.irsDependentes = Math.round(numEntre(q.irsDependentes, 0, 15, 0));
+    e.ssPct = numEntre(q.ssPct, 0, 30, e.ssPct); e.adsePct = numEntre(q.adsePct, 0, 10, e.adsePct); e.sindicatoPct = numEntre(q.sindicatoPct, 0, 5, e.sindicatoPct);
+    e.subsidioDia = numEntre(q.subsidioDia, 0, 50, e.subsidioDia);
+    ['adse', 'sindicato', 'configurado', 'regime40'].forEach((k) => { if (typeof q[k] === 'boolean') e[k] = q[k]; });
+    e.base30 = q.base30 === 'rb' ? 'rb' : 'rbmrc';
+    const m = q.municipal || {}; e.municipal = { data: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(m.data || '') ? m.data : '', nome: txt(m.nome, 40) };
+    ['diaPagamento', 'diaFecho'].forEach((k) => { const n = numEntre(q[k], 1, 28, null); e[k] = n == null ? '' : Math.round(n); });
+    if (Array.isArray(q.turnos)) e.turnos = q.turnos.slice(0, 40).filter((t) => t && typeof t === 'object').map((t) => {
+      const o = { codigo: RE_COD.test(t.codigo || '') ? t.codigo : '', inicio: RE_HORA.test(t.inicio || '') ? t.inicio : '', fim: RE_HORA.test(t.fim || '') ? t.fim : '' };
+      if (t.exemplo === true) o.exemplo = true; return o;
+    });
+    objetos(i.meses, 240).filter((k) => RE_MES.test(k)).forEach((k) => {
+      const mi = i.meses[k] || {}, dias = {};
+      objetos(mi.dias, 31).filter((d) => RE_DIA.test(d) && d.startsWith(k)).forEach((d) => {
+        const r = mi.dias[d] || {}, o = {};
+        let t1 = limparSlot(r.t1), t2 = limparSlot(r.t2);
+        if (!t1 && !t2) { // formato antigo
+          const l = [r.normal && { codigo: r.normal, extra: false }, r.normal2 && { codigo: r.normal2, extra: false }, r.extra && { codigo: r.extra, extra: true }].map(limparSlot).filter(Boolean);
+          t1 = l[0]; t2 = l[2] || l[1];
+        }
+        if (t1) o.t1 = t1; if (t2) o.t2 = t2; if (r.dds === true) o.dds = true;
+        if (o.t1 || o.t2) dias[d] = o;
+      });
+      p.meses[k] = { dias }; const out = numEntre(mi.outros, 0, 100000, 0); if (out) p.meses[k].outros = out;
+    });
+    objetos(i.talao, 240).filter((k) => RE_MES.test(k)).forEach((k) => {
+      const t = {}; objetos(i.talao[k], 60).filter((id) => id.length <= 80).forEach((id) => {
+        const v = i.talao[k][id] || {}, o = {};
+        ['horas', 'valor'].forEach((c) => { const n = numEntre(v[c], 0, 100000, null); if (n != null) o[c] = String(n); });
+        t[id] = o;
+      }); p.talao[k] = t;
+    });
+    objetos(i.talaoLinhas, 240).filter((k) => RE_MES.test(k) && Array.isArray(i.talaoLinhas[k])).forEach((k) => {
+      p.talaoLinhas[k] = i.talaoLinhas[k].slice(0, 60).filter((l) => l && typeof l === 'object').map((l) => ({
+        codigo: txt(l.codigo, 80), tipo: l.tipo === 'extra' ? 'extra' : 'acresc', horas: numEntre(l.horas, 0, 1000, 0), valor: numEntre(l.valor, 0, 100000, 0) }));
+    });
+    const a = i.atual || {}; p.atual = { ano: Math.round(numEntre(a.ano, 2020, 2099, p.atual.ano)), mes: Math.round(numEntre(a.mes, 1, 12, p.atual.mes)) };
+    return p;
+  }
   function carregar() {
-    try {
-      const raw = localStorage.getItem(CHAVE);
-      if (!raw) return estadoPadrao();
-      const s = JSON.parse(raw), p = estadoPadrao();
-      return { ...p, ...s, perfil: { ...p.perfil, ...(s.perfil || {}) }, atual: s.atual || p.atual };
-    } catch (e) { return estadoPadrao(); }
+    try { const raw = localStorage.getItem(CHAVE); return raw ? limparEstado(JSON.parse(raw)) : estadoPadrao(); }
+    catch (e) { return estadoPadrao(); }
   }
   let S = carregar();
   function guardar() {
@@ -93,7 +148,7 @@
   // ---------- Régua de 24 h ----------
   const COR = { 0: 'var(--base)', 50: 'var(--p50)', 100: 'var(--p100)', E: 'var(--extra)' };
   function regua(dataISO, reg) {
-    const turnos = {}; S.perfil.turnos.forEach((t) => { turnos[t.codigo] = t; });
+    const turnos = Object.create(null); S.perfil.turnos.forEach((t) => { if (t.codigo) turnos[t.codigo] = t; });
     const [a, m, d] = dataISO.split('-').map(Number);
     const base = Date.UTC(a, m - 1, d), TOTAL = 33 * 60, cache = {};
     const ivs = M.turnosDoDia(reg).filter((x) => turnos[x.codigo]).map((x) => ({ extra: x.extra, ...M.intervalo(dataISO, turnos[x.codigo]) }));
@@ -454,12 +509,18 @@
       } else p.municipal.nome = t.value;
       guardar(); aviso('Feriado guardado');
     } else if (t.dataset.t) {
-      const i = Number(t.closest('tr').dataset.i); p.turnos[i][t.dataset.t] = t.value.trim(); delete p.turnos[i].exemplo;
+      const i = Number(t.closest('tr').dataset.i), k = t.dataset.t, v = t.value.trim();
+      if (!p.turnos[i] || !['codigo', 'inicio', 'fim'].includes(k)) return;
+      if (k === 'codigo' && v && !RE_COD.test(v)) { aviso('Use só letras, números e + . _ - (até 10 caracteres)'); t.value = p.turnos[i].codigo; return; }
+      if (k !== 'codigo' && v && !RE_HORA.test(v)) { aviso('Hora inválida'); return; }
+      p.turnos[i][k] = v; delete p.turnos[i].exemplo;
       guardar(); aviso('Turno guardado');
     } else if (t.dataset.acao === 'importar' && t.files[0]) {
+      const f = t.files[0]; t.value = '';
+      if (f.size > 2 * 1024 * 1024) { aviso('Ficheiro demasiado grande para ser uma cópia da app'); return; }
       const fr = new FileReader();
-      fr.onload = () => { try { const s = JSON.parse(fr.result); if (!s.perfil) throw 0; S = { ...estadoPadrao(), ...s }; guardar(); renderPerfil(); aviso('Cópia importada'); } catch (_) { aviso('Ficheiro inválido'); } };
-      fr.readAsText(t.files[0]);
+      fr.onload = () => { try { const s = JSON.parse(fr.result); if (!s || typeof s !== 'object' || !s.perfil) throw 0; S = limparEstado(s); guardar(); arrancar(); aviso('Cópia importada'); } catch (_) { aviso('Ficheiro inválido'); } };
+      fr.readAsText(f);
     }
   });
 
@@ -488,6 +549,7 @@
     const t = $('#rev-titulo'); if (t) t.focus();
   }
   async function lerFicheiro(f, tipo) {
+    if (f.size > 15 * 1024 * 1024) return { erro: 'O ficheiro tem mais de 15 MB. Um talão ou um horário costuma ter menos de 1 MB: confirme que escolheu o ficheiro certo.' };
     const buf = await f.arrayBuffer();
     const pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
     if (tipo === 'talao') {
@@ -506,7 +568,7 @@
     aviso('A ler o ficheiro…');
     let d;
     try { d = await lerFicheiro(f, tipo); }
-    catch (err) { d = { erro: /nao-zip|sem-folha/.test(err.message) ? 'Não consegui abrir este Excel. Confirme que é um ficheiro .xlsx.' : 'Não consegui ler este ficheiro.' }; }
+    catch (err) { d = { erro: /nao-zip|sem-folha/.test(err.message) ? 'Não consegui abrir este Excel. Confirme que é um ficheiro .xlsx.' : /grande-demais/.test(err.message) ? 'Este Excel é invulgarmente grande por dentro e não foi aberto, por segurança.' : 'Não consegui ler este ficheiro.' }; }
     if (d.erro) { abrirRevisao(`<h2 id="rev-titulo" tabindex="-1">Não foi possível importar</h2><p>${esc(d.erro)}</p><div class="acoes"><button class="btn" data-rev="cancelar">Fechar</button></div>`); return; }
     if (tipo === 'talao') { rev = { tipo, d, perfil: true, horas: true }; renderRevTalao(); }
     else { rev = { tipo, d, pessoa: d.pessoas.length > 1 ? -1 : 0, ano: d.ano || S.atual.ano, mes: d.mes || S.atual.mes, turnos: d.turnos.map((t) => ({ ...t, usar: true })) }; renderRevHorario(); }
@@ -555,7 +617,7 @@
   }
   function renderRevHorario() {
     const d = rev.d, pessoa = d.pessoas[rev.pessoa] || { dias: {} }, escolher = rev.pessoa < 0;
-    const tp = {}; rev.turnos.filter((t) => t.usar).forEach((t) => { tp[t.codigo] = t; });
+    const tp = Object.create(null); rev.turnos.filter((t) => t.usar).forEach((t) => { tp[t.codigo] = t; });
     S.perfil.turnos.filter(turnoValido).forEach((t) => { if (!tp[t.codigo] && !t.exemplo) tp[t.codigo] = t; });
     const tr = d.traduzir(pessoa.dias, tp);
     const k = rev.ano + '-' + pad(rev.mes), jaTem = S.meses[k] && Object.keys(S.meses[k].dias || {}).length;
@@ -624,7 +686,7 @@
     else { irPara(tabAtual); aviso('Perfil atualizado'); }
   }
   function confirmarHorario() {
-    const usar = rev.turnos.filter((t) => t.usar && /^\d{2}:\d{2}$/.test(t.inicio) && /^\d{2}:\d{2}$/.test(t.fim));
+    const usar = rev.turnos.filter((t) => t.usar && RE_COD.test(t.codigo) && RE_HORA.test(t.inicio) && RE_HORA.test(t.fim));
     if (usar.length) {
       const so = S.perfil.turnos.every((t) => t.exemplo || !turnoValido(t));
       if (so) S.perfil.turnos = [];
@@ -634,7 +696,7 @@
         if (i >= 0) S.perfil.turnos[i] = novo; else S.perfil.turnos.push(novo);
       });
     }
-    const tp = {}; S.perfil.turnos.filter(turnoValido).forEach((t) => { tp[t.codigo] = t; });
+    const tp = Object.create(null); S.perfil.turnos.filter(turnoValido).forEach((t) => { tp[t.codigo] = t; });
     const tr = rev.d.traduzir(rev.d.pessoas[rev.pessoa].dias, tp);
     const k = rev.ano + '-' + pad(rev.mes), dias = {};
     Object.entries(tr.dias).forEach(([n, reg]) => { dias[k + '-' + pad(n)] = reg; });
@@ -647,7 +709,7 @@
 
   // ---------- Regras ----------
   function renderRegras() {
-    const pf = S.perfil, fe = pf.diaFecho || 15, pg = pf.diaPagamento || 21, ex = !(pf.diaFecho && pf.diaPagamento);
+    const pf = S.perfil, fe = Number(pf.diaFecho) || 15, pg = Number(pf.diaPagamento) || 21, ex = !(pf.diaFecho && pf.diaPagamento);
     $('#tab-regras').innerHTML = `<h2>Como se calcula</h2>
       <div class="card"><h3>Que mês paga cada talão</h3>
         <ol class="linha-tempo">

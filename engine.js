@@ -101,7 +101,7 @@
 
   function calcular(perfil, mes, opts) {
     const vh = valorHora(perfil);
-    const turnos = {};
+    const turnos = Object.create(null);
     (perfil.turnos || R.TURNOS_PADRAO).forEach((t) => { if (t && t.codigo && /^\d{2}:\d{2}$/.test(t.inicio) && /^\d{2}:\d{2}$/.test(t.fim)) turnos[t.codigo] = t; });
     const cache = {};
     const acresc = {}, extra = {}, detalhe = [];
