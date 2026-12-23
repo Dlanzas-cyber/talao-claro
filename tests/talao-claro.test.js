@@ -5,6 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const R = require('../rules.js');
 const M = require('../engine.js');
@@ -261,4 +263,18 @@ test('PDF sintético: pdf.js atual lê o talão e a verificação marca a anomal
   assert.equal(d.descontos[0].verificacao.estado, 'rever');
   assert.equal(d.descontos[0].verificacao.diferenca, 388.83);
   assert.equal(d.descontos[1].verificacao.estado, 'certo');
+});
+
+test('disclaimer claro e direto está visível na app e no LEIA-ME', () => {
+  const ler = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const index = ler('index.html');
+  const app = ler('app.js');
+  const leia = ler('LEIA-ME.md');
+  for (const texto of [index, app, leia]) {
+    assert.match(texto, /Aviso importante/);
+    assert.match(texto, /Não é uma aplicação oficial/);
+    assert.match(texto, /não substitui o talão de vencimento oficial/);
+    assert.match(texto, /exclusiva responsabilidade/);
+  }
+  assert.match(index, /class="wrap disclaimer"/);
 });
