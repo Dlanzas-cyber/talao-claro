@@ -366,3 +366,17 @@ table.descontos td { vertical-align: top; }
 .disclaimer strong { color: var(--ink); }
 .card.disclaimer-card { border: 2px solid var(--extra); background: var(--extra-soft); }
 .card.disclaimer-card p { line-height: 1.55; }
+
+/* Aceitação obrigatória dos termos antes de utilizar a app */
+body.aceite-pendente { overflow: hidden; }
+.aceite { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, #06100e 68%, transparent); }
+.aceite[hidden] { display: none; }
+.aceite-painel { width: 100%; max-width: 680px; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--paper); color: var(--ink); border: 2px solid var(--extra); border-radius: 20px; padding: 24px; box-shadow: 0 24px 70px rgba(0, 0, 0, .35); }
+.aceite-kicker { margin: 0 0 4px; color: var(--extra); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; }
+.aceite-painel h2 { margin-top: 0; }
+.aceite-painel p { line-height: 1.6; }
+.aceite-check { display: flex; gap: 12px; align-items: flex-start; margin: 20px 0 6px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); font-weight: 600; cursor: pointer; }
+.aceite-check input { width: 22px; height: 22px; flex: 0 0 auto; margin: 1px 0 0; accent-color: var(--accent); }
+.aceite-recusa { color: var(--warn); font-weight: 600; }
+.aceite-acoes { justify-content: flex-end; margin-top: 18px; }
+@media (max-width: 520px) { .aceite { padding: 10px; } .aceite-painel { padding: 20px 16px; } .aceite-acoes .btn { flex: 1; } }

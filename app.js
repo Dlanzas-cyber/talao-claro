@@ -3,6 +3,7 @@
   'use strict';
   const R = window.REGRAS, M = window.MOTOR, U = window.TALAO_UTIL;
   const CHAVE = 'talaoClaro.v1', CHAVE_BACKUP = 'talaoClaro.backup';
+  const CHAVE_ACEITE = 'talaoClaro.aceiteTermos.v1', VERSAO_TERMOS = 1;
   const pad = U.pad;
   const eur = U.fmtEUR;
   const num = (v, d = 2) => { const t = U.fmtNumeroPT(v, d); return t.includes(',') ? t.replace(/0+$/, '').replace(/,$/, '') : t; };
@@ -12,6 +13,40 @@
   const estadoPadrao = () => U.estadoPadrao();
   const limparEstado = U.limparEstado;
   const RE_COD = U.RE_COD, RE_HORA = U.RE_HORA;
+
+
+  // ---------- Aceitação dos termos: obrigatória antes de utilizar a app ----------
+  function termosAceites() {
+    try {
+      const a = JSON.parse(localStorage.getItem(CHAVE_ACEITE) || 'null');
+      return !!(a && a.versao === VERSAO_TERMOS && a.aceiteEm);
+    } catch (_) { return false; }
+  }
+  function mostrarAceiteTermos() {
+    const caixa = $('#aceite-termos'), confirmo = $('#aceite-confirmo'), sim = $('#aceite-sim'), nao = $('#aceite-nao'), recusa = $('#aceite-recusa');
+    if (!caixa || termosAceites()) { if (caixa) caixa.hidden = true; document.body.classList.remove('aceite-pendente'); return; }
+    caixa.hidden = false;
+    document.body.classList.add('aceite-pendente');
+    confirmo.checked = false; sim.disabled = true; recusa.hidden = true;
+    confirmo.onchange = () => { sim.disabled = !confirmo.checked; if (confirmo.checked) recusa.hidden = true; };
+    nao.onclick = () => { recusa.hidden = false; confirmo.focus(); };
+    sim.onclick = () => {
+      if (!confirmo.checked) return;
+      try { localStorage.setItem(CHAVE_ACEITE, JSON.stringify({ versao: VERSAO_TERMOS, aceiteEm: new Date().toISOString() })); } catch (_) {}
+      caixa.hidden = true;
+      document.body.classList.remove('aceite-pendente');
+      aviso('Termos aceites. Bem-vindo ao Talão Claro.');
+    };
+    // Manter o foco dentro do diálogo enquanto os termos não forem aceites.
+    caixa.onkeydown = (e) => {
+      if (e.key !== 'Tab') return;
+      const focaveis = [confirmo, nao, sim].filter((el) => !el.disabled);
+      const primeiro = focaveis[0], ultimo = focaveis[focaveis.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+    };
+    confirmo.focus();
+  }
 
   // ---------- Estado guardado: corrupção, falha ao guardar, outra pestaña ----------
   let estadoCorrompido = null; // { chave, quando } se o estado guardado estava ilegível
@@ -1471,7 +1506,7 @@
         '<p>Apaga perfil, turnos, comparações e descontos <strong>deste dispositivo</strong>. Não é possível desfazer. Se quer guardar uma cópia, exporte-a primeiro.</p>',
         { confirmar: 'Apagar tudo', perigo: true });
       if (!ok) return;
-      try { localStorage.removeItem(CHAVE); localStorage.removeItem(CHAVE_BACKUP); } catch (_) {}
+      try { localStorage.removeItem(CHAVE); localStorage.removeItem(CHAVE_BACKUP); localStorage.removeItem(CHAVE_ACEITE); } catch (_) {}
       S = estadoPadrao(); estadoCorrompido = null; guardarFalhou = false; mostrarBanner();
       arrancar(); aviso('Dados apagados');
     }
@@ -1516,10 +1551,10 @@
   }
   ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); document.body.classList.add('a-arrastar'); }));
   ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'drop' || !e.relatedTarget) document.body.classList.remove('a-arrastar'); }));
-  document.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) receberFicheiro(f); });
+  document.addEventListener('drop', (e) => { if (!termosAceites()) return; const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) receberFicheiro(f); });
   document.addEventListener('paste', (e) => {
     const f = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0];
-    if (f && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) receberFicheiro(f);
+    if (f && termosAceites() && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) receberFicheiro(f);
   });
 
   // Service worker com aviso de atualização
@@ -1535,6 +1570,7 @@
     }).catch(() => {});
   }
   function arrancar() {
+    mostrarAceiteTermos();
     document.body.classList.toggle('inicio', !S.perfil.configurado);
     mostrarBanner();
     verificarPersistencia(false);

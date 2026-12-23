@@ -53,6 +53,28 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="revisao" id="revisao" role="dialog" aria-modal="true" aria-labelledby="rev-titulo" hidden></div>
 
+<div class="aceite" id="aceite-termos" role="dialog" aria-modal="true" aria-labelledby="aceite-titulo" aria-describedby="aceite-texto">
+  <div class="aceite-painel">
+    <p class="aceite-kicker">Antes de continuar</p>
+    <h2 id="aceite-titulo">Termos e condições de utilização</h2>
+    <div id="aceite-texto">
+      <p><strong>O Talão Claro é uma ferramenta pessoal de estimativa e verificação. Não é uma aplicação oficial</strong>, não está ligado à sua instituição, aos Recursos Humanos, à Autoridade Tributária, à Segurança Social ou à ADSE, e <strong>não substitui o talão de vencimento oficial</strong>.</p>
+      <p>Os valores apresentados são estimativas calculadas a partir dos dados introduzidos e das tabelas e regras incluídas na app. Podem existir erros de introdução, dados incompletos, regras específicas da instituição, regularizações de meses anteriores ou alterações legais ainda não refletidas. <strong>Nenhum valor deve ser assumido como garantido</strong> nem usado, por si só, para reclamar, decidir ou assumir compromissos financeiros.</p>
+      <p>Confirme sempre o resultado no talão oficial. Se encontrar diferenças, peça esclarecimentos aos Recursos Humanos, ao sindicato ou a um profissional qualificado. <strong>A utilização da app e as decisões tomadas com base nela são da sua exclusiva responsabilidade.</strong></p>
+      <p>Os dados ficam neste dispositivo/navegador. Faça cópias de segurança regulares e guarde-as em local seguro.</p>
+    </div>
+    <label class="aceite-check" for="aceite-confirmo">
+      <input type="checkbox" id="aceite-confirmo">
+      <span>Li, compreendi e aceito estes termos e condições.</span>
+    </label>
+    <p class="aceite-recusa" id="aceite-recusa" role="alert" hidden>Sem aceitar os termos e condições, não pode utilizar o Talão Claro. Pode fechar esta página ou assinalar a caixa acima para continuar.</p>
+    <div class="acoes aceite-acoes">
+      <button class="btn sec" type="button" id="aceite-nao">Não aceito</button>
+      <button class="btn" type="button" id="aceite-sim" disabled>Aceitar e continuar</button>
+    </div>
+  </div>
+</div>
+
 <script src="rules.js"></script>
 <script src="util.js"></script>
 <script src="engine.js"></script>
