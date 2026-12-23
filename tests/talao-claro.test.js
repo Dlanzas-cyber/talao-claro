@@ -278,3 +278,16 @@ test('disclaimer claro e direto está visível na app e no LEIA-ME', () => {
   }
   assert.match(index, /class="wrap disclaimer"/);
 });
+
+test('aceitação obrigatória dos termos antes de utilizar a app', () => {
+  const ler = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const index = ler('index.html');
+  const app = ler('app.js');
+  assert.match(index, /Termos e condições de utilização/);
+  assert.match(index, /Li, compreendi e aceito estes termos e condições/);
+  assert.match(index, /id="aceite-sim" disabled>Aceitar e continuar/);
+  assert.match(index, /Sem aceitar os termos e condições, não pode utilizar o Talão Claro/);
+  assert.match(app, /talaoClaro\.aceiteTermos\.v1/);
+  assert.match(app, /mostrarAceiteTermos\(\);/);
+  assert.match(app, /sim\.disabled = !confirmo\.checked/);
+});
