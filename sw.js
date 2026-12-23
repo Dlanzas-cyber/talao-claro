@@ -1,6 +1,6 @@
 /* Service worker: núcleo em precache, pdf.js e fontes em cache runtime ao primeiro uso.
    Aumente VERSAO a cada alteração de ficheiros do núcleo (o CI verifica). */
-const VERSAO = 'talao-claro-v16';
+const VERSAO = 'talao-claro-v17';
 const CACHE_RUNTIME = 'talao-claro-runtime-v1';
 const NUCLEO = ['./', './index.html', './styles.css', './rules.js', './util.js', './engine.js',
   './importar.js', './app.js', './manifest.json', './icon.svg', './icon-192.png',

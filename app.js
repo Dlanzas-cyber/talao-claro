@@ -1237,6 +1237,11 @@
   function renderRegras() {
     const pf = S.perfil, fe = Number(pf.diaFecho) || 15, pg = Number(pf.diaPagamento) || 21, ex = !(pf.diaFecho && pf.diaPagamento);
     $('#tab-regras').innerHTML = `<h2>Como se calcula</h2>
+      <div class="card disclaimer-card"><h3 class="mt0">Aviso importante — leia antes de utilizar</h3>
+        <p class="small"><strong>O Talão Claro é uma ferramenta pessoal de estimativa e verificação. Não é uma aplicação oficial</strong>, não está ligado à sua instituição, aos Recursos Humanos, à Autoridade Tributária, à Segurança Social ou à ADSE, e <strong>não substitui o talão de vencimento oficial</strong>.</p>
+        <p class="small">Os valores apresentados são estimativas calculadas a partir dos dados introduzidos e das tabelas e regras incluídas na app. Podem existir erros de introdução, dados incompletos, regras específicas da instituição, regularizações de meses anteriores ou alterações legais ainda não refletidas. <strong>Nenhum valor deve ser assumido como garantido</strong> nem usado, por si só, para reclamar, decidir ou assumir compromissos financeiros.</p>
+        <p class="small">Confirme sempre o resultado no talão oficial. Se encontrar diferenças, peça esclarecimentos aos Recursos Humanos, ao sindicato ou a um profissional qualificado. <strong>A utilização da app e as decisões tomadas com base nela são da sua exclusiva responsabilidade.</strong></p>
+        <p class="small">Os dados ficam neste dispositivo/navegador. Faça cópias de segurança regulares e guarde-as em local seguro.</p></div>
       <div class="card"><h3>Que mês paga cada talão</h3>
         <ol class="linha-tempo">
           <li><strong>Trabalha durante o mês</strong><span>Por exemplo, novembro: noites, fins de semana, extras.</span></li>
@@ -1307,7 +1312,6 @@
           <li>Esse armazenamento é por <strong>origem</strong> (domínio): se a app estiver publicada num subdomínio partilhado com outros projetos (por exemplo, <em>utilizador.github.io</em>), qualquer página desse mesmo domínio poderia, em teoria, ler estes dados. Um domínio dedicado só para o Talão Claro isola-os por completo.</li>
           <li>Exporte cópias com regularidade e guarde-as em local seguro; a opção cifrada com palavra-passe protege o ficheiro.</li>
         </ul></div>
-      <div class="card info small"><strong>Ferramenta de apoio.</strong> O Talão Claro ajuda a perceber e verificar o talão, mas não é um documento oficial. Em caso de diferença, confirme com os recursos humanos. Os seus dados nunca saem deste dispositivo.</div>
       <p class="small muted centro mt18">Talão Claro © 2026 Dlanzas-cyber. Todos os direitos reservados.</p>`;
   }
 

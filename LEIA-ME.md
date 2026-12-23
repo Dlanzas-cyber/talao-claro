@@ -1,6 +1,16 @@
-# Talão Claro (versão 1.1.0)
+# Talão Claro (versão 1.1.1)
 
 App local para perceber e verificar o talão de vencimento a partir dos turnos. Os dados ficam só no dispositivo (localStorage). Sem contas, sem pagamentos, sem analítica, sem pedidos à rede.
+
+## Aviso importante — leia antes de utilizar
+
+O Talão Claro é uma ferramenta pessoal de estimativa e verificação. **Não é uma aplicação oficial**, não está ligado a nenhuma instituição, aos Recursos Humanos, à Autoridade Tributária, à Segurança Social ou à ADSE, e **não substitui o talão de vencimento oficial**.
+
+Os valores apresentados são estimativas calculadas a partir dos dados introduzidos e das tabelas e regras incluídas na app. Podem existir erros de introdução, dados incompletos, regras específicas da instituição, regularizações de meses anteriores ou alterações legais ainda não refletidas. **Nenhum valor deve ser assumido como garantido** nem usado, por si só, para reclamar, decidir ou assumir compromissos financeiros.
+
+Confirme sempre o resultado no talão oficial. Se encontrar diferenças, peça esclarecimentos aos Recursos Humanos, ao sindicato ou a um profissional qualificado. **A utilização da app e as decisões tomadas com base nela são da sua exclusiva responsabilidade.**
+
+Os dados ficam no dispositivo/navegador onde a app é usada. Faça cópias de segurança regulares e guarde-as em local seguro.
 
 ## Como abrir
 - No computador: abra `index.html` no navegador (Chrome, Safari ou Edge). Marcar turnos, calcular e importar Excel/cópia funciona sem internet e a partir do ficheiro local.

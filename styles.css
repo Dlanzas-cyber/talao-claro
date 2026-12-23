@@ -360,3 +360,9 @@ body.a-arrastar::after {
 table.descontos { min-width: 620px; }
 table.descontos td { vertical-align: top; }
 .tabwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Disclaimer permanente */
+.disclaimer { margin: 4px auto 34px; padding-top: 14px; padding-bottom: 14px; border-top: 2px solid var(--extra); color: var(--muted); font-size: .86rem; line-height: 1.55; }
+.disclaimer strong { color: var(--ink); }
+.card.disclaimer-card { border: 2px solid var(--extra); background: var(--extra-soft); }
+.card.disclaimer-card p { line-height: 1.55; }

@@ -162,7 +162,7 @@
   }
 
   // Versão da app e proveniência das tabelas (mostradas em Regras; atualizar a cada revisão)
-  const VERSAO_APP = '1.1.0';
+  const VERSAO_APP = '1.1.1';
   const TABELAS_INFO = {
     salarial: { ano: 2026, fonte: 'Tabela salarial 2026 (AE e SRAP)' },
     irs: { ano: 2026, fonte: 'Tabelas de retenção na fonte 2026, Continente (Despacho n.º 233-A/2026)' },
