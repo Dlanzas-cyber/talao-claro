@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1413" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Perceba e verifique o seu talão de vencimento a partir dos seus turnos. Tudo fica no seu dispositivo.">
+<title>Talão Claro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Talão Claro">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1 class="marca">Talão <span>Claro</span></h1>
+      <p class="sub">Os seus turnos e o seu talão, explicados. Tudo fica neste dispositivo.</p>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Secções">
+  <button role="tab" data-tab="comparar" id="tb-comparar" aria-controls="tab-comparar" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 11l2 2 4-4"/></svg>Verificar</button>
+  <button role="tab" data-tab="mes" id="tb-mes" aria-controls="tab-mes" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Mês</button>
+  <button role="tab" data-tab="resultado" id="tb-resultado" aria-controls="tab-resultado" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Resultado</button>
+  <button role="tab" data-tab="perfil" id="tb-perfil" aria-controls="tab-perfil" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Perfil</button>
+  <button role="tab" data-tab="regras" id="tb-regras" aria-controls="tab-regras" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg>Regras</button>
+</nav>
+
+<main class="wrap">
+  <section id="tab-mes" role="tabpanel" aria-labelledby="tb-mes" tabindex="-1"></section>
+  <section id="tab-resultado" role="tabpanel" aria-labelledby="tb-resultado" tabindex="-1" hidden></section>
+  <section id="tab-comparar" role="tabpanel" aria-labelledby="tb-comparar" tabindex="-1" hidden></section>
+  <section id="tab-perfil" role="tabpanel" aria-labelledby="tb-perfil" tabindex="-1" hidden></section>
+  <section id="tab-regras" role="tabpanel" aria-labelledby="tb-regras" tabindex="-1" hidden></section>
+</main>
+<footer class="wrap disclaimer" aria-label="Aviso importante sobre a utilização da app">
+  <strong>Aviso importante:</strong> o Talão Claro é uma ferramenta pessoal de estimativa e verificação. Não é uma aplicação oficial e não substitui o talão de vencimento oficial. Os valores podem conter erros ou não refletir regras específicas, regularizações ou alterações legais. Confirme sempre no talão oficial e, em caso de diferença, fale com os Recursos Humanos, o sindicato ou um profissional qualificado. A utilização da app e as decisões tomadas com base nela são da sua exclusiva responsabilidade.
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="revisao" id="revisao" role="dialog" aria-modal="true" aria-labelledby="rev-titulo" hidden></div>
+
+<div class="aceite" id="aceite-termos" role="dialog" aria-modal="true" aria-labelledby="aceite-titulo" aria-describedby="aceite-texto">
+  <div class="aceite-painel">
+    <p class="aceite-kicker">Antes de continuar</p>
+    <h2 id="aceite-titulo">Termos e condições de utilização</h2>
+    <div id="aceite-texto">
+      <p><strong>O Talão Claro é uma ferramenta pessoal de estimativa e verificação. Não é uma aplicação oficial</strong>, não está ligado à sua instituição, aos Recursos Humanos, à Autoridade Tributária, à Segurança Social ou à ADSE, e <strong>não substitui o talão de vencimento oficial</strong>.</p>
+      <p>Os valores apresentados são estimativas calculadas a partir dos dados introduzidos e das tabelas e regras incluídas na app. Podem existir erros de introdução, dados incompletos, regras específicas da instituição, regularizações de meses anteriores ou alterações legais ainda não refletidas. <strong>Nenhum valor deve ser assumido como garantido</strong> nem usado, por si só, para reclamar, decidir ou assumir compromissos financeiros.</p>
+      <p>Confirme sempre o resultado no talão oficial. Se encontrar diferenças, peça esclarecimentos aos Recursos Humanos, ao sindicato ou a um profissional qualificado. <strong>A utilização da app e as decisões tomadas com base nela são da sua exclusiva responsabilidade.</strong></p>
+      <p>Os dados ficam neste dispositivo/navegador. Faça cópias de segurança regulares e guarde-as em local seguro.</p>
+    </div>
+    <label class="aceite-check" for="aceite-confirmo">
+      <input type="checkbox" id="aceite-confirmo">
+      <span>Li, compreendi e aceito estes termos e condições.</span>
+    </label>
+    <p class="aceite-recusa" id="aceite-recusa" role="alert" hidden>Sem aceitar os termos e condições, não pode utilizar o Talão Claro. Pode fechar esta página ou assinalar a caixa acima para continuar.</p>
+    <div class="acoes aceite-acoes">
+      <button class="btn sec" type="button" id="aceite-nao">Não aceito</button>
+      <button class="btn" type="button" id="aceite-sim" disabled>Aceitar e continuar</button>
+    </div>
+  </div>
+</div>
+
+<script src="rules.js"></script>
+<script src="util.js"></script>
+<script src="engine.js"></script>
+<script src="importar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

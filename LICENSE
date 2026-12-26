@@ -1,0 +1,29 @@
+Talão Claro
+Copyright (c) 2026 Dlanzas-cyber. Todos os direitos reservados.
+
+PORTUGUÊS
+Este software é propriedade do autor. Pode usar a aplicação publicada em
+https://dlanzas-cyber.github.io/talao-claro/ para fins pessoais e gratuitos.
+Sem autorização escrita do autor, NÃO é permitido:
+  - copiar, modificar, traduzir, adaptar ou redistribuir o código, o design,
+    os textos ou as regras de cálculo, no todo ou em parte;
+  - criar aplicações derivadas ou concorrentes a partir deste código, incluindo
+    com recurso a ferramentas de inteligência artificial;
+  - usar este código ou os seus conteúdos para treinar ou alimentar modelos de IA;
+  - alojar cópias da aplicação noutros endereços.
+A publicação do código neste repositório serve apenas para disponibilizar a
+aplicação e não concede qualquer licença de uso do código.
+
+ENGLISH
+All rights reserved. Use of the hosted app is permitted for personal,
+non-commercial purposes. Copying, modifying, redistributing, creating derivative
+or competing works (including with AI tools), using this code to train AI
+models, or hosting copies is prohibited without the author's written permission.
+Publishing the code here grants no license to it.
+
+COMPONENTES DE TERCEIROS (mantêm as suas próprias licenças)
+  - pdf.js (Mozilla), Apache License 2.0: lib/LICENSE-pdfjs.txt
+  - IBM Plex Sans / IBM Plex Serif, SIL Open Font License 1.1: fonts/LICENSE-OFL.txt
+
+A aplicação é uma ferramenta de apoio e não substitui o talão oficial nem
+aconselhamento profissional. É fornecida "tal como está", sem garantias.

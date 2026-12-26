@@ -1,0 +1,28 @@
+name: Testes
+on: [push, pull_request]
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Sintaxe dos ficheiros próprios
+        run: |
+          for f in rules.js util.js engine.js importar.js app.js sw.js; do node --check "$f"; done
+      - name: Testes automatizados
+        run: node --test
+      - name: VERSAO do service worker sobe quando o núcleo muda
+        run: |
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            NUCLEO="index.html styles.css rules.js util.js engine.js importar.js app.js manifest.json icon.svg icon-192.png"
+            if git diff --name-only HEAD~1 HEAD -- $NUCLEO | grep -q .; then
+              if ! git diff HEAD~1 HEAD -- sw.js | grep -q "^+const VERSAO"; then
+                echo "Ficheiros do núcleo mudaram sem subir VERSAO em sw.js" >&2
+                exit 1
+              fi
+            fi
+          fi
